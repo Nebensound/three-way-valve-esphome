@@ -12,6 +12,8 @@ external_components:
     components: [three_way_valve]
 ```
 
+The component needs ESPHome 2025.11 or later.
+
 > [!TIP]
 > To use a specific branch or tag, add it after `@`: `github://Nebensound/three-way-valve-esphome@main` or `github://Nebensound/three-way-valve-esphome@v1.0.0`
 

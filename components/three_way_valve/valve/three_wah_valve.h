@@ -106,7 +106,7 @@ namespace esphome
     public:
       explicit ThreeWayValveBlockAction(ThreeWayValve *valve) : valve_(valve) {}
 
-      void play(Ts... /*x*/) override { this->valve_->park_valve(); }
+      void play(const Ts &.../*x*/) override { this->valve_->park_valve(); }
 
     protected:
       ThreeWayValve *valve_;
@@ -117,7 +117,7 @@ namespace esphome
     public:
       explicit ThreeWayValveOpenAllAction(ThreeWayValve *valve) : valve_(valve) {}
 
-      void play(Ts... /*x*/) override { this->valve_->open_all_valve(); }
+      void play(const Ts &.../*x*/) override { this->valve_->open_all_valve(); }
 
     protected:
       ThreeWayValve *valve_;

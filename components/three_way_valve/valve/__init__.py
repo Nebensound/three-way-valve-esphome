@@ -276,9 +276,9 @@ VALVE_ACTION_SCHEMA = cv.Schema({
 @auto.register_action("valve.block", ThreeWayValveBlockAction, VALVE_ACTION_SCHEMA)
 async def valve_block_action_to_code(config, action_id, template_arg, args):
     valve_var = await cg.get_variable(config[CONF_ID])
-    return cg.new_Pvariable(action_id, valve_var)
+    return cg.new_Pvariable(action_id, template_arg, valve_var)
 
 @auto.register_action("valve.open_all", ThreeWayValveOpenAllAction, VALVE_ACTION_SCHEMA)
 async def valve_open_all_action_to_code(config, action_id, template_arg, args):
     valve_var = await cg.get_variable(config[CONF_ID])
-    return cg.new_Pvariable(action_id, valve_var)
+    return cg.new_Pvariable(action_id, template_arg, valve_var)

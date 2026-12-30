@@ -113,3 +113,13 @@ interval:
       - delay: 3s
       - valve.open_all:
           id: valve_actions
+
+# A trigger that hands a value to its actions
+sensor:
+  - platform: template
+    name: "Trigger With A Value"
+    on_value:
+      - valve.block:
+          id: valve_actions
+      - valve.open_all:
+          id: valve_actions
