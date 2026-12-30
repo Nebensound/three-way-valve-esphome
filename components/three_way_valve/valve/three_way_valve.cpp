@@ -13,8 +13,8 @@ namespace esphome
         flow = 1.0f;
 
       float position = this->get_pos(flow);
-      const int32_t target = int32_t(this->pos_closed_ +
-                                     position * (this->pos_open_ - this->pos_closed_));
+      const int32_t target =
+          int32_t(this->pos_closed_ + position * (this->pos_open_ - this->pos_closed_));
       this->stepper_->set_target(target);
     }
 
@@ -40,15 +40,9 @@ namespace esphome
       return this->get_flow(position);
     }
 
-    void ThreeWayValve::park_valve()
-    {
-      this->stepper_->set_target(this->pos_block_);
-    }
+    void ThreeWayValve::park_valve() { this->stepper_->set_target(this->pos_block_); }
 
-    void ThreeWayValve::open_all_valve()
-    {
-      this->stepper_->set_target(this->pos_all_open_);
-    }
+    void ThreeWayValve::open_all_valve() { this->stepper_->set_target(this->pos_all_open_); }
 
     valve::ValveTraits ThreeWayValve::get_traits()
     {

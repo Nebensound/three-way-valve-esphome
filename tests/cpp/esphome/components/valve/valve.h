@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <optional>
+
 namespace esphome
 {
   namespace valve
@@ -24,18 +26,21 @@ namespace esphome
     class ValveTraits
     {
     public:
-      virtual void set_is_assumed_state(bool /*state*/) {}
-      virtual void set_supports_position(bool /*supported*/) {}
-      virtual void set_supports_toggle(bool /*supported*/) {}
-      virtual ~ValveTraits() = default;
+      bool is_assumed_state = true;
+      bool supports_position = false;
+      bool supports_toggle = false;
+
+      void set_is_assumed_state(bool state) { is_assumed_state = state; }
+      void set_supports_position(bool supported) { supports_position = supported; }
+      void set_supports_toggle(bool supported) { supports_toggle = supported; }
     };
 
     class Valve
     {
     public:
-      virtual ValveTraits get_traits() { return ValveTraits(); }
-      virtual void control(const ValveCall & /*call*/) {}
+      virtual ValveTraits get_traits() = 0;
+      virtual void control(const ValveCall &call) = 0;
       virtual ~Valve() = default;
     };
-  }
-}
+  } // namespace valve
+} // namespace esphome

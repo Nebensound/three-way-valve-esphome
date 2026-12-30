@@ -21,11 +21,13 @@ cmake --build .
 ## Running Tests
 
 ### Run all tests
+
 ```bash
 ctest --verbose
 ```
 
 Or run individual test executables:
+
 ```bash
 ./test_curve_functions
 ./test_valve_control
@@ -34,6 +36,7 @@ Or run individual test executables:
 ## Test Coverage
 
 ### With GCC/Clang (Debug build)
+
 ```bash
 cmake -DCMAKE_BUILD_TYPE=Debug ..
 cmake --build .

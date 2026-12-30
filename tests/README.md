@@ -12,7 +12,7 @@ The test suite consists of three levels:
 
 ## Test Structure
 
-```
+```text
 tests/
 ├── __init__.py
 ├── test_config_validation.py     # Python: Configuration validation
@@ -47,8 +47,7 @@ cmake .. && cmake --build .
 ctest --verbose
 
 # ESPHome compile tests
-cd tests/esphome
-./run_compile_tests.sh
+for file in tests/esphome/test_*.yaml; do esphome compile "$file"; done
 ```
 
 ## Level 1: Python Tests
@@ -57,18 +56,6 @@ cd tests/esphome
 
 ```bash
 pip install -r requirements-test.txt
-```
-
-### Run Python Tests
-
-```bash
-# All Python tests
-pytest
-
-# Specific test file
-pytest tests/test_config_validation.py
-pytest tests/test_curve_interpolation.py
-pytest tests/test_valve_control.py
 ```
 
 ### Run Python Tests
@@ -174,9 +161,6 @@ esphome config test_basic.yaml
 
 # Compile single configuration
 esphome compile test_basic.yaml
-
-# Run all compile tests
-./run_compile_tests.sh
 ```
 
 ### ESPHome Test Configurations
@@ -191,14 +175,17 @@ See [tests/esphome/README.md](esphome/README.md) for details.
 
 ## Continuous Integration
 
-The project uses GitHub Actions for automated testing. See `.github/workflows/tests.yml`.
+The central [pipeline](https://github.com/Nebensound/pipeline) of the
+organization checks every pull request:
 
-### CI Pipeline
+1. **C++ tests** - Built with Clang and its sanitizers; every line of the
+   component and of the tests has to be covered
+2. **ESPHome compile tests** - Every configuration in `tests/esphome` compiles
+   with the ESPHome version the pipeline pins
+3. **Formatting** of C++, Markdown, YAML, JSON and TOML
 
-1. **Python Tests** - Run on Python 3.9, 3.10, 3.11, 3.12
-2. **C++ Tests** - Build and run on Ubuntu and macOS (Debug & Release)
-3. **ESPHome Compile Tests** - Test against multiple ESPHome versions
-4. **Code Quality** - black, flake8, pylint checks
+The Python tests run in `.github/workflows/tests.yml` on Python 3.11 to 3.14,
+until the Python code is a project the pipeline can check.
 
 ### Run Locally Like CI
 
@@ -212,17 +199,13 @@ cmake -DCMAKE_BUILD_TYPE=Debug .. && cmake --build .
 ctest --output-on-failure
 
 # ESPHome compile tests
-cd tests/esphome
-./run_compile_tests.sh
-
-# Code quality
-black --check components/three_way_valve/ tests/*.py
-flake8 components/three_way_valve/ tests/*.py --max-line-length=100
+for file in tests/esphome/test_*.yaml; do esphome compile "$file"; done
 ```
 
 ## Test Coverage Summary
 
 ### Python Tests (Reference Implementation)
+
 - ✅ Configuration validation (validate_offset, validate_ports)
 - ✅ Port configuration logic
 - ✅ Angle mapping calculations
@@ -231,6 +214,7 @@ flake8 components/three_way_valve/ tests/*.py --max-line-length=100
 - ✅ Edge cases and error handling
 
 ### C++ Unit Tests
+
 - ✅ Template function correctness (get_flow, get_pos)
 - ✅ ThreeWayValve class methods
 - ✅ Position calculations
@@ -239,6 +223,7 @@ flake8 components/three_way_valve/ tests/*.py --max-line-length=100
 - ✅ Tolerance calculations
 
 ### ESPHome Compile Tests
+
 - ✅ Component loads correctly
 - ✅ Configuration schema validation
 - ✅ All port combinations compile
@@ -271,6 +256,7 @@ If you get ESPHome import errors, the tests use reference implementations that d
 ### C++ Compilation Errors
 
 Ensure you have:
+
 - CMake 3.14+
 - C++17 compatible compiler
 - Internet connection (for Google Test download)
@@ -284,15 +270,6 @@ pip install --upgrade esphome
 # Check version
 esphome version
 ```
-
-## Contributing
-
-Before submitting PRs:
-
-1. Run all test levels locally
-2. Ensure coverage doesn't decrease
-3. Update tests for new features
-4. Check CI passes on GitHub
 
 ## Contributing
 
@@ -392,71 +369,8 @@ Tests for the valve control logic:
   - Set flow → read back state consistency
   - Verifies control and state functions work together
 
-## Test Coverage
-
-The tests aim to cover:
-
-- ✅ All configuration validation functions
-- ✅ All curve interpolation edge cases
-- ✅ All valve control methods
-- ✅ Boundary conditions and error cases
-- ✅ Integration between components
-
-## Writing New Tests
-
-When adding new features, ensure corresponding tests cover:
-
-1. **Happy path**: Normal, expected usage
-2. **Edge cases**: Boundary values (0, 1, min, max)
-3. **Error cases**: Invalid inputs, out-of-range values
-4. **Integration**: How components work together
-
-## Continuous Integration
-
-These tests can be integrated into CI/CD pipelines:
-
-```yaml
-# Example GitHub Actions workflow
-- name: Run Tests
-  run: |
-    pip install -r requirements-test.txt
-    pytest --cov --cov-report=xml
-```
-
 ## Notes
 
 - **Python Reference Implementation**: Since C++ code can't be directly tested from Python, the tests use reference implementations that match the C++ logic exactly.
 - **Mock Objects**: Stepper motor and other ESPHome components are mocked to allow unit testing without full ESPHome environment.
 - **Tolerance**: Some tests use small tolerances (e.g., `< 1e-6`) to account for floating-point precision.
-
-## Contributing
-
-When contributing new code:
-
-1. Write tests first (TDD approach)
-2. Ensure all tests pass: `pytest`
-3. Check coverage: `pytest --cov`
-4. Run tests before committing
-
-## Troubleshooting
-
-### Import Errors
-
-If you get import errors for ESPHome modules, ensure you're using the mock implementations provided in the tests, or install ESPHome:
-
-```bash
-pip install esphome
-```
-
-### Test Discovery Issues
-
-If pytest doesn't find tests:
-
-```bash
-# Explicitly specify test directory
-pytest tests/
-
-# Or run from project root
-cd /path/to/Three-Way-Valve
-pytest
-```

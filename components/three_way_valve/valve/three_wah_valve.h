@@ -1,8 +1,8 @@
 #pragma once
 
 #include "esphome.h"
-#include "esphome/components/valve/valve.h"
 #include "esphome/components/stepper/stepper.h"
+#include "esphome/components/valve/valve.h"
 #include "esphome/core/automation.h"
 
 namespace esphome
@@ -101,8 +101,7 @@ namespace esphome
     };
 
     // Custom actions for three-way valve control
-    template <typename... Ts>
-    class ThreeWayValveBlockAction : public Action<Ts...>
+    template <typename... Ts> class ThreeWayValveBlockAction : public Action<Ts...>
     {
     public:
       explicit ThreeWayValveBlockAction(ThreeWayValve *valve) : valve_(valve) {}
@@ -113,8 +112,7 @@ namespace esphome
       ThreeWayValve *valve_;
     };
 
-    template <typename... Ts>
-    class ThreeWayValveOpenAllAction : public Action<Ts...>
+    template <typename... Ts> class ThreeWayValveOpenAllAction : public Action<Ts...>
     {
     public:
       explicit ThreeWayValveOpenAllAction(ThreeWayValve *valve) : valve_(valve) {}
