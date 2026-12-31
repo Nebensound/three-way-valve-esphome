@@ -1,0 +1,16 @@
+#:schema https://raw.githubusercontent.com/Nebensound/pipeline/main/schemas/nebensound-declaration.json
+
+# The declaration of this repository: what it consists of and what the
+# pipeline does with it. Every field is described in
+# https://github.com/Nebensound/pipeline/blob/main/docs/declaration.md
+
+edition = 2
+
+[repo]
+audience = "public"
+
+[repo.pipeline]
+check = ["cpp", "python"]
+build = "esphome"
+dependabot = ["uv"]
+publish = false

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[project]
+name = "three-way-valve-esphome"
+# The pipeline gives the releases their version; this one is never published.
+version = "0.0.0"
+description = "ESPHome component for a three-way mixing valve that a stepper motor drives"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["esphome>=2025.11"]
+
+[dependency-groups]
+dev = ["pytest>=9"]
+
+# ESPHome loads the component from the folder; the package is its proof that it
+# installs and imports beside ESPHome.
+[tool.uv.build-backend]
+module-root = "components"
+module-name = "three_way_valve"
+
+[tool.pytest]
+testpaths = ["tests"]
+
+[tool.ruff.lint.extend-per-file-ignores]
+# The tests compare with the numbers they expect.
+"tests/**" = ["PLR2004"]
+
+# ESPHome ships no stubs, and much of what it exports has no types.
+[tool.pyright]
+reportMissingTypeStubs = false
+reportUnknownMemberType = false

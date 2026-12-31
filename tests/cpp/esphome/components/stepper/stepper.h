@@ -19,5 +19,5 @@ namespace esphome
 
       void set_target(int32_t target) { target_position = target; }
     };
-  }
-}
+  } // namespace stepper
+} // namespace esphome

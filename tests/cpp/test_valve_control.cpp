@@ -6,12 +6,11 @@
  * state reading, and special commands (park, open_all).
  */
 
-#include <gtest/gtest.h>
 #include <cmath>
+#include <gtest/gtest.h>
 
 // Include headers under test (includes mock ESPHome headers)
-#include "../../components/three_way_valve/valve/three_wah_valve.h"
-#include "../../components/three_way_valve/valve/three_way_valve.cpp"
+#include "testable_valve.h"
 
 using namespace esphome::three_way_valve;
 
@@ -21,7 +20,7 @@ using namespace esphome::three_way_valve;
 class ValveControlTest : public ::testing::Test
 {
 protected:
-  ThreeWayValve valve;
+  TestableValve valve;
   esphome::stepper::Stepper stepper;
 
   static constexpr float EPSILON = 1e-5f;
@@ -29,6 +28,7 @@ protected:
   void SetUp() override
   {
     valve.set_stepper(&stepper);
+    valve.use_mixer_curve();
     // Standard configuration: -180 closed, -270 open
     valve.set_pos_closed(-180);
     valve.set_pos_open(-270);
@@ -37,10 +37,7 @@ protected:
     stepper.current_position = -180;
   }
 
-  bool near_equal(float a, float b, float epsilon = EPSILON)
-  {
-    return std::abs(a - b) < epsilon;
-  }
+  bool near_equal(float a, float b, float epsilon = EPSILON) { return std::abs(a - b) < epsilon; }
 };
 
 /**
@@ -100,10 +97,9 @@ TEST_F(ValveControlTest, ControlValveVariousFlows)
   for (float flow : flows)
   {
     valve.control_valve(flow);
-    float pos = get_pos(flow, mixer_curve);
+    float pos = valve.get_pos(flow);
     int32_t expected = -180 + static_cast<int32_t>(pos * (-270 - (-180)));
-    EXPECT_NEAR(stepper.target_position, expected, 1)
-        << "Failed for flow " << flow;
+    EXPECT_NEAR(stepper.target_position, expected, 1) << "Failed for flow " << flow;
   }
 }
 
@@ -136,6 +132,31 @@ TEST_F(ValveControlTest, GetStateAtMidpoint)
   float state = valve.get_valve_state();
   // Position = 0.5, flow from curve at 0.5 is 0.5
   EXPECT_TRUE(near_equal(state, 0.5f, 0.01f));
+}
+
+/**
+ * Test get_valve_state at a quarter of the way
+ */
+TEST_F(ValveControlTest, GetStateAtQuarter)
+{
+  stepper.current_position = -202;
+  // The position 0.244 lies between the points (0.2, 0.1) and (0.3, 0.2)
+  EXPECT_NEAR(valve.get_valve_state(), 0.144f, 0.001f);
+}
+
+/**
+ * Test positions that are both negative, opened upwards
+ */
+TEST_F(ValveControlTest, NegativePositions)
+{
+  valve.set_pos_closed(-1000);
+  valve.set_pos_open(-500);
+
+  valve.control_valve(1.0f);
+  EXPECT_EQ(stepper.target_position, -500);
+
+  valve.control_valve(0.0f);
+  EXPECT_EQ(stepper.target_position, -1000);
 }
 
 /**
@@ -301,8 +322,9 @@ TEST_F(ValveControlTest, RoundTripConsistency)
 TEST_F(ValveControlTest, GetTraits)
 {
   esphome::valve::ValveTraits traits = valve.get_traits();
-  // Traits should be set up correctly
-  // This is a basic smoke test
+  EXPECT_FALSE(traits.is_assumed_state);
+  EXPECT_TRUE(traits.supports_position);
+  EXPECT_TRUE(traits.supports_toggle);
 }
 
 /**
@@ -311,12 +333,13 @@ TEST_F(ValveControlTest, GetTraits)
 class ValveActionsTest : public ::testing::Test
 {
 protected:
-  ThreeWayValve valve;
+  TestableValve valve;
   esphome::stepper::Stepper stepper;
 
   void SetUp() override
   {
     valve.set_stepper(&stepper);
+    valve.use_mixer_curve();
     valve.set_pos_closed(-180);
     valve.set_pos_open(-270);
     valve.set_pos_block(0);
@@ -398,8 +421,53 @@ TEST_F(ValveActionsTest, ActionWithTemplateParameters)
   EXPECT_EQ(stepper.target_position, 0);
 }
 
-int main(int argc, char **argv)
+/**
+ * Test suite for the calls ESPHome hands to the valve
+ */
+class ValveCallTest : public ValveControlTest
 {
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+protected:
+  esphome::valve::ValveCall call;
+};
+
+TEST_F(ValveCallTest, SetupLeavesTheStepperAlone)
+{
+  valve.setup();
+  EXPECT_EQ(stepper.target_position, 0);
+}
+
+TEST_F(ValveCallTest, StopLeavesTheTarget)
+{
+  stepper.target_position = -200;
+  call.stop_ = true;
+  valve.control(call);
+  EXPECT_EQ(stepper.target_position, -200);
+}
+
+TEST_F(ValveCallTest, ToggleOpensAClosedValve)
+{
+  call.toggle_ = true;
+  valve.control(call);
+  EXPECT_EQ(stepper.target_position, -270);
+}
+
+TEST_F(ValveCallTest, ToggleClosesAnOpenValve)
+{
+  stepper.current_position = -270;
+  call.toggle_ = true;
+  valve.control(call);
+  EXPECT_EQ(stepper.target_position, -180);
+}
+
+TEST_F(ValveCallTest, PositionSetsTheFlow)
+{
+  call.position_ = 0.5f;
+  valve.control(call);
+  EXPECT_EQ(stepper.target_position, -225);
+}
+
+TEST_F(ValveCallTest, ACallWithoutAValueCloses)
+{
+  valve.control(call);
+  EXPECT_EQ(stepper.target_position, -180);
 }

@@ -15,23 +15,27 @@ Each YAML file tests a different aspect of the component:
 ## Running Tests
 
 ### Validate Configuration (No Build)
+
 ```bash
 esphome config test_basic.yaml
 ```
 
 ### Compile Test (No Upload)
+
 ```bash
 esphome compile test_basic.yaml
 ```
 
 ### Run All Tests
+
 ```bash
-./run_compile_tests.sh
+for file in test_*.yaml; do esphome compile "$file"; done
 ```
 
 ## Expected Behavior
 
 All configurations should compile without errors. These tests verify:
+
 - ✅ Component loads correctly
 - ✅ Configuration schema validation
 - ✅ All port combinations compile

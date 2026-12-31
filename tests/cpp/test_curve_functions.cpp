@@ -5,13 +5,11 @@
  * Tests the template functions used for non-linear valve mixing.
  */
 
-#include <gtest/gtest.h>
 #include <cmath>
+#include <gtest/gtest.h>
 
-// Include the header under test (includes mock ESPHome headers)
-#include "../../components/three_way_valve/valve/three_wah_valve.h"
-
-using namespace esphome::three_way_valve;
+// The header under test and the curve (includes mock ESPHome headers)
+#include "testable_valve.h"
 
 /**
  * Test fixture for curve function tests
@@ -22,10 +20,11 @@ protected:
   // Tolerance for floating point comparisons
   static constexpr float EPSILON = 1e-6f;
 
-  bool near_equal(float a, float b, float epsilon = EPSILON)
-  {
-    return std::abs(a - b) < epsilon;
-  }
+  TestableValve valve;
+
+  void SetUp() override { valve.use_mixer_curve(); }
+
+  bool near_equal(float a, float b, float epsilon = EPSILON) { return std::abs(a - b) < epsilon; }
 };
 
 /**
@@ -34,12 +33,11 @@ protected:
 TEST_F(CurveFunctionsTest, GetFlowExactCurvePoints)
 {
   // Test all exact points in the mixer curve
-  for (size_t i = 0; i < sizeof(mixer_curve) / sizeof(mixer_curve[0]); ++i)
+  for (const auto &point : MIXER_CURVE)
   {
-    float result = get_flow(mixer_curve[i].x, mixer_curve);
-    EXPECT_TRUE(near_equal(result, mixer_curve[i].y))
-        << "get_flow(" << mixer_curve[i].x << ") = " << result
-        << ", expected " << mixer_curve[i].y;
+    float result = valve.get_flow(point.x);
+    EXPECT_TRUE(near_equal(result, point.y))
+        << "get_flow(" << point.x << ") = " << result << ", expected " << point.y;
   }
 }
 
@@ -48,8 +46,8 @@ TEST_F(CurveFunctionsTest, GetFlowExactCurvePoints)
  */
 TEST_F(CurveFunctionsTest, GetFlowBelowMinimum)
 {
-  float result = get_flow(-0.5f, mixer_curve);
-  EXPECT_EQ(result, mixer_curve[0].y);
+  float result = valve.get_flow(-0.5f);
+  EXPECT_EQ(result, MIXER_CURVE[0].y);
 }
 
 /**
@@ -57,8 +55,8 @@ TEST_F(CurveFunctionsTest, GetFlowBelowMinimum)
  */
 TEST_F(CurveFunctionsTest, GetFlowAboveMaximum)
 {
-  float result = get_flow(1.5f, mixer_curve);
-  EXPECT_EQ(result, mixer_curve[sizeof(mixer_curve) / sizeof(mixer_curve[0]) - 1].y);
+  float result = valve.get_flow(1.5f);
+  EXPECT_EQ(result, std::end(MIXER_CURVE)[-1].y);
 }
 
 /**
@@ -67,7 +65,7 @@ TEST_F(CurveFunctionsTest, GetFlowAboveMaximum)
 TEST_F(CurveFunctionsTest, GetFlowInterpolationMidpoint)
 {
   // Between 0.0 and 0.1: midpoint should give average of y values
-  float result = get_flow(0.05f, mixer_curve);
+  float result = valve.get_flow(0.05f);
   float expected = (0.0f + 0.01f) / 2.0f;
   EXPECT_TRUE(near_equal(result, expected))
       << "get_flow(0.05) = " << result << ", expected " << expected;
@@ -79,7 +77,7 @@ TEST_F(CurveFunctionsTest, GetFlowInterpolationMidpoint)
 TEST_F(CurveFunctionsTest, GetFlowInterpolationQuarter)
 {
   // Between 0.0 (y=0.0) and 0.1 (y=0.01): at x=0.025 (25%)
-  float result = get_flow(0.025f, mixer_curve);
+  float result = valve.get_flow(0.025f);
   float expected = 0.0f + 0.25f * (0.01f - 0.0f);
   EXPECT_TRUE(near_equal(result, expected))
       << "get_flow(0.025) = " << result << ", expected " << expected;
@@ -90,7 +88,7 @@ TEST_F(CurveFunctionsTest, GetFlowInterpolationQuarter)
  */
 TEST_F(CurveFunctionsTest, GetFlowZeroPosition)
 {
-  float result = get_flow(0.0f, mixer_curve);
+  float result = valve.get_flow(0.0f);
   EXPECT_EQ(result, 0.0f);
 }
 
@@ -99,7 +97,7 @@ TEST_F(CurveFunctionsTest, GetFlowZeroPosition)
  */
 TEST_F(CurveFunctionsTest, GetFlowFullPosition)
 {
-  float result = get_flow(1.0f, mixer_curve);
+  float result = valve.get_flow(1.0f);
   EXPECT_EQ(result, 1.0f);
 }
 
@@ -108,13 +106,12 @@ TEST_F(CurveFunctionsTest, GetFlowFullPosition)
  */
 TEST_F(CurveFunctionsTest, GetFlowMonotonicIncrease)
 {
-  float prev = get_flow(0.0f, mixer_curve);
+  float prev = valve.get_flow(0.0f);
   for (int i = 1; i <= 100; ++i)
   {
     float x = i * 0.01f;
-    float current = get_flow(x, mixer_curve);
-    EXPECT_GE(current, prev)
-        << "Flow not monotonic at position " << x;
+    float current = valve.get_flow(x);
+    EXPECT_GE(current, prev) << "Flow not monotonic at position " << x;
     prev = current;
   }
 }
@@ -125,12 +122,11 @@ TEST_F(CurveFunctionsTest, GetFlowMonotonicIncrease)
 TEST_F(CurveFunctionsTest, GetPosExactCurvePoints)
 {
   // Test all exact points in the mixer curve
-  for (size_t i = 0; i < sizeof(mixer_curve) / sizeof(mixer_curve[0]); ++i)
+  for (const auto &point : MIXER_CURVE)
   {
-    float result = get_pos(mixer_curve[i].y, mixer_curve);
-    EXPECT_TRUE(near_equal(result, mixer_curve[i].x))
-        << "get_pos(" << mixer_curve[i].y << ") = " << result
-        << ", expected " << mixer_curve[i].x;
+    float result = valve.get_pos(point.y);
+    EXPECT_TRUE(near_equal(result, point.x))
+        << "get_pos(" << point.y << ") = " << result << ", expected " << point.x;
   }
 }
 
@@ -139,8 +135,8 @@ TEST_F(CurveFunctionsTest, GetPosExactCurvePoints)
  */
 TEST_F(CurveFunctionsTest, GetPosBelowMinimum)
 {
-  float result = get_pos(-0.5f, mixer_curve);
-  EXPECT_EQ(result, mixer_curve[0].x);
+  float result = valve.get_pos(-0.5f);
+  EXPECT_EQ(result, MIXER_CURVE[0].x);
 }
 
 /**
@@ -148,8 +144,8 @@ TEST_F(CurveFunctionsTest, GetPosBelowMinimum)
  */
 TEST_F(CurveFunctionsTest, GetPosAboveMaximum)
 {
-  float result = get_pos(1.5f, mixer_curve);
-  EXPECT_EQ(result, mixer_curve[sizeof(mixer_curve) / sizeof(mixer_curve[0]) - 1].x);
+  float result = valve.get_pos(1.5f);
+  EXPECT_EQ(result, std::end(MIXER_CURVE)[-1].x);
 }
 
 /**
@@ -158,7 +154,7 @@ TEST_F(CurveFunctionsTest, GetPosAboveMaximum)
 TEST_F(CurveFunctionsTest, GetPosInterpolationMidpoint)
 {
   // Between y=0.0 and y=0.01: midpoint y=0.005 should give x between 0.0 and 0.1
-  float result = get_pos(0.005f, mixer_curve);
+  float result = valve.get_pos(0.005f);
   float expected = (0.0f + 0.1f) / 2.0f;
   EXPECT_TRUE(near_equal(result, expected))
       << "get_pos(0.005) = " << result << ", expected " << expected;
@@ -169,7 +165,7 @@ TEST_F(CurveFunctionsTest, GetPosInterpolationMidpoint)
  */
 TEST_F(CurveFunctionsTest, GetPosZeroFlow)
 {
-  float result = get_pos(0.0f, mixer_curve);
+  float result = valve.get_pos(0.0f);
   EXPECT_EQ(result, 0.0f);
 }
 
@@ -178,7 +174,7 @@ TEST_F(CurveFunctionsTest, GetPosZeroFlow)
  */
 TEST_F(CurveFunctionsTest, GetPosFullFlow)
 {
-  float result = get_pos(1.0f, mixer_curve);
+  float result = valve.get_pos(1.0f);
   EXPECT_EQ(result, 1.0f);
 }
 
@@ -187,13 +183,12 @@ TEST_F(CurveFunctionsTest, GetPosFullFlow)
  */
 TEST_F(CurveFunctionsTest, GetPosMonotonicIncrease)
 {
-  float prev = get_pos(0.0f, mixer_curve);
+  float prev = valve.get_pos(0.0f);
   for (int i = 1; i <= 100; ++i)
   {
     float y = i * 0.01f;
-    float current = get_pos(y, mixer_curve);
-    EXPECT_GE(current, prev)
-        << "Position not monotonic at flow " << y;
+    float current = valve.get_pos(y);
+    EXPECT_GE(current, prev) << "Position not monotonic at flow " << y;
     prev = current;
   }
 }
@@ -206,8 +201,8 @@ TEST_F(CurveFunctionsTest, InverseFunctionsPosToFlowToPos)
   for (int i = 0; i <= 10; ++i)
   {
     float pos = i * 0.1f;
-    float flow = get_flow(pos, mixer_curve);
-    float pos_back = get_pos(flow, mixer_curve);
+    float flow = valve.get_flow(pos);
+    float pos_back = valve.get_pos(flow);
     EXPECT_TRUE(near_equal(pos, pos_back, 1e-5f))
         << "Round trip failed: " << pos << " -> " << flow << " -> " << pos_back;
   }
@@ -221,8 +216,8 @@ TEST_F(CurveFunctionsTest, InverseFunctionsFlowToPosToFlow)
   for (int i = 0; i <= 10; ++i)
   {
     float flow = i * 0.1f;
-    float pos = get_pos(flow, mixer_curve);
-    float flow_back = get_flow(pos, mixer_curve);
+    float pos = valve.get_pos(flow);
+    float flow_back = valve.get_flow(pos);
     EXPECT_TRUE(near_equal(flow, flow_back, 1e-5f))
         << "Round trip failed: " << flow << " -> " << pos << " -> " << flow_back;
   }
@@ -234,11 +229,11 @@ TEST_F(CurveFunctionsTest, InverseFunctionsFlowToPosToFlow)
 TEST_F(CurveFunctionsTest, CurveIsNonLinear)
 {
   // At x=0.1, flow should be much less than linear (0.1)
-  float result = get_flow(0.1f, mixer_curve);
+  float result = valve.get_flow(0.1f);
   EXPECT_LT(result, 0.05f) << "Curve should be non-linear at low positions";
 
   // At x=0.9, flow should be much more than would be linear from (0.5, 0.5)
-  result = get_flow(0.9f, mixer_curve);
+  result = valve.get_flow(0.9f);
   EXPECT_GT(result, 0.95f) << "Curve should be non-linear at high positions";
 }
 
@@ -247,13 +242,66 @@ TEST_F(CurveFunctionsTest, CurveIsNonLinear)
  */
 TEST_F(CurveFunctionsTest, CurveMidpointBalance)
 {
-  float result = get_flow(0.5f, mixer_curve);
-  EXPECT_TRUE(near_equal(result, 0.5f))
-      << "Curve should pass through (0.5, 0.5)";
+  float result = valve.get_flow(0.5f);
+  EXPECT_TRUE(near_equal(result, 0.5f)) << "Curve should pass through (0.5, 0.5)";
 }
 
-int main(int argc, char **argv)
+/**
+ * A valve without a curve maps flow and position to each other as they are
+ */
+TEST(CurveFunctions, NoCurveIsLinear)
 {
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+  TestableValve valve;
+  EXPECT_EQ(valve.get_flow(0.3f), 0.3f);
+  EXPECT_EQ(valve.get_pos(0.3f), 0.3f);
+}
+
+/**
+ * A value that is no number lies on no stretch of the curve and takes its end
+ */
+TEST_F(CurveFunctionsTest, NotANumberTakesTheEndOfTheCurve)
+{
+  EXPECT_EQ(valve.get_flow(std::nanf("")), 1.0f);
+  EXPECT_EQ(valve.get_pos(std::nanf("")), 1.0f);
+}
+
+/**
+ * A curve of two points is a straight line between them
+ */
+TEST(CurveFunctions, TwoPointsGiveALine)
+{
+  TestableValve valve;
+  valve.add_curve_point(0.0f, 0.0f);
+  valve.add_curve_point(1.0f, 1.0f);
+  EXPECT_EQ(valve.get_flow(0.5f), 0.5f);
+  EXPECT_EQ(valve.get_pos(0.5f), 0.5f);
+}
+
+/**
+ * A curve of one point holds its value everywhere
+ */
+TEST(CurveFunctions, OnePointHoldsEverywhere)
+{
+  TestableValve valve;
+  valve.add_curve_point(0.5f, 0.7f);
+  EXPECT_EQ(valve.get_flow(0.0f), 0.7f);
+  EXPECT_EQ(valve.get_flow(0.5f), 0.7f);
+  EXPECT_EQ(valve.get_flow(1.0f), 0.7f);
+}
+
+/**
+ * The curve bends as far below the line at its start as above it at its end
+ */
+TEST_F(CurveFunctionsTest, CurveIsSymmetric)
+{
+  EXPECT_NEAR(0.1f - valve.get_flow(0.1f), valve.get_flow(0.9f) - 0.9f, 0.02f);
+}
+
+/**
+ * Values just inside the ends stay just inside the flow
+ */
+TEST_F(CurveFunctionsTest, ValuesCloseToTheEnds)
+{
+  EXPECT_LT(valve.get_flow(0.0001f), 0.001f);
+  EXPECT_GT(valve.get_flow(0.9999f), 0.999f);
 }
