@@ -278,12 +278,25 @@ TEST(CurveFunctions, TwoPointsGiveALine)
 }
 
 /**
+ * A point names its flow first and its position second, as the README says
+ */
+TEST(CurveFunctions, APointIsAFlowAndAPosition)
+{
+  TestableValve valve;
+  valve.add_curve_point(0.0f, 0.0f);
+  valve.add_curve_point(0.5f, 0.3f);
+  valve.add_curve_point(1.0f, 1.0f);
+  EXPECT_EQ(valve.get_pos(0.5f), 0.3f);
+  EXPECT_EQ(valve.get_flow(0.3f), 0.5f);
+}
+
+/**
  * A curve of one point holds its value everywhere
  */
 TEST(CurveFunctions, OnePointHoldsEverywhere)
 {
   TestableValve valve;
-  valve.add_curve_point(0.5f, 0.7f);
+  valve.add_curve_point(0.7f, 0.5f);
   EXPECT_EQ(valve.get_flow(0.0f), 0.7f);
   EXPECT_EQ(valve.get_flow(0.5f), 0.7f);
   EXPECT_EQ(valve.get_flow(1.0f), 0.7f);

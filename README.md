@@ -103,11 +103,13 @@ mixer_curve:
 
   **Supported units** (based on [servoxxd](https://github.com/Nebensound/servoxxd-esphome)):
   - **Steps:** `steps`, `step` - Direct motor steps (requires `motor_steps_per_rev`)
-  - **Revolutions:** `rev`, `revolutions`, `revolution` - Full motor rotations
+  - **Revolutions:** `rev`, `revolutions`, `revolution` - Full rotations of the valve
   - **Degrees:** `deg`, `degrees`, `degree`, `°` - Angular position
   - **Radians:** `rad`, `radians`, `radian` - Angular position in radians
   - **Arcminutes:** `arcmin`, `arcminute`, `arcminutes`, `'`, `amin` - 1° = 60 arcminutes
   - **Arcseconds:** `arcsec`, `arcsecond`, `arcseconds`, `"`, `asec` - 1° = 3600 arcseconds
+
+  A positive offset moves every position in the direction in which the motor counts its steps up, whatever the unit.
 
   Examples: `"10steps"`, `"0.5rev"`, `"45deg"`, `"1.57rad"`, `"60arcmin"`, `"3600arcsec"`
 

@@ -116,11 +116,10 @@ def test_ports_that_cannot_mix_are_refused(
         ("-10.9steps", -10),
         ("0.5rev", 1800),
         ("3.14159265rad", 1799),
-        # An angle counts against the direction of the units above.
-        ("90deg", -900),
-        ("-90deg", 900),
-        ("60arcmin", -10),
-        ("3600arcsec", -10),
+        ("180deg", 1800),
+        ("-90deg", -900),
+        ("60arcmin", 10),
+        ("3600arcsec", 10),
     ],
 )
 def test_offset_moves_every_position(
@@ -157,7 +156,7 @@ def test_default_curve_is_the_one_of_the_evenes_easyflow(generate: Generate) -> 
     """All eleven points reach the valve, in their order."""
     points = curve(generate())
     assert len(points) == 11
-    assert points[:3] == [(0.0, 0.0), (0.1, 0.01), (0.2, 0.1)]
+    assert points[:3] == [(0.0, 0.0), (0.01, 0.1), (0.1, 0.2)]
     assert points[-1] == (1.0, 1.0)
 
 

@@ -14,8 +14,8 @@ namespace esphome
 
     struct CurvePoint
     {
-      float x;
-      float y;
+      float x; // the position
+      float y; // the flow
     };
 
     class ThreeWayValve : public valve::Valve, public Component
@@ -36,7 +36,7 @@ namespace esphome
       // Curve management
       void add_curve_point(float flow, float position)
       {
-        this->mixer_curve_.push_back({flow, position});
+        this->mixer_curve_.push_back({position, flow});
       }
 
       void setup() override {}
