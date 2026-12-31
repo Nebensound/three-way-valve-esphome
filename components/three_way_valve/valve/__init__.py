@@ -113,19 +113,19 @@ def ensure_dict(value: object) -> Config:
     return cast("Config", value)
 
 
-# Predefined mixer curves for known valve types
+# Predefined mixer curves for known valve types, each point a flow and a position
 MIXER_CURVES = {
     "evenes easyflow": [
         (0.0, 0.0),
-        (0.1, 0.01),
-        (0.2, 0.1),
-        (0.3, 0.2),
-        (0.4, 0.3),
+        (0.01, 0.1),
+        (0.1, 0.2),
+        (0.2, 0.3),
+        (0.3, 0.4),
         (0.5, 0.5),
-        (0.6, 0.7),
-        (0.7, 0.8),
-        (0.8, 0.9),
-        (0.9, 0.99),
+        (0.7, 0.6),
+        (0.8, 0.7),
+        (0.9, 0.8),
+        (0.99, 0.9),
         (1.0, 1.0),
     ],
     "linear": [
@@ -274,10 +274,10 @@ def motor_steps_of(config: Config) -> int:
 def offset_steps(offset: Config, motor_steps: int, gear_ratio: float) -> int:
     """Convert a position offset to steps.
 
-    An angle counts against the direction of steps, revolutions and radians.
+    A positive offset counts in the direction of the motor's steps in every unit.
     """
     value = offset["value"]
-    steps_per_deg = -motor_steps * gear_ratio / 360.0
+    steps_per_deg = motor_steps * gear_ratio / 360.0
     steps = {
         "STEPS": value,
         "REVOLUTIONS": value * motor_steps * gear_ratio,
