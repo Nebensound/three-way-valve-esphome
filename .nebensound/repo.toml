@@ -10,38 +10,7 @@ edition = 2
 audience = "public"
 
 [repo.pipeline]
-check = ["cpp"]
+check = ["cpp", "python"]
 build = "esphome"
+dependabot = ["uv"]
 publish = false
-
-[[exclude]]
-path = "components/three_way_valve/__init__.py"
-reason = "Python from before the pipeline: the tests replace ESPHome with stand-ins, and it is no uv project yet; the workflow tests.yml keeps running them"
-
-[[exclude]]
-path = "components/three_way_valve/valve/__init__.py"
-reason = "Python from before the pipeline: the tests replace ESPHome with stand-ins, and it is no uv project yet; the workflow tests.yml keeps running them"
-
-[[exclude]]
-path = "tests/__init__.py"
-reason = "Python from before the pipeline: the tests replace ESPHome with stand-ins, and it is no uv project yet; the workflow tests.yml keeps running them"
-
-[[exclude]]
-path = "tests/test_config_validation.py"
-reason = "Python from before the pipeline: the tests replace ESPHome with stand-ins, and it is no uv project yet; the workflow tests.yml keeps running them"
-
-[[exclude]]
-path = "tests/test_curve_interpolation.py"
-reason = "Python from before the pipeline: the tests replace ESPHome with stand-ins, and it is no uv project yet; the workflow tests.yml keeps running them"
-
-[[exclude]]
-path = "tests/test_valve_control.py"
-reason = "Python from before the pipeline: the tests replace ESPHome with stand-ins, and it is no uv project yet; the workflow tests.yml keeps running them"
-
-[[exclude]]
-path = "pytest.ini"
-reason = "the settings of pytest for those tests; no check reads an ini file"
-
-[[exclude]]
-path = "requirements-test.txt"
-reason = "the packages of those tests, until the Python code is a uv project"

@@ -135,6 +135,31 @@ TEST_F(ValveControlTest, GetStateAtMidpoint)
 }
 
 /**
+ * Test get_valve_state at a quarter of the way
+ */
+TEST_F(ValveControlTest, GetStateAtQuarter)
+{
+  stepper.current_position = -202;
+  // The position 0.244 lies between the points (0.2, 0.1) and (0.3, 0.2)
+  EXPECT_NEAR(valve.get_valve_state(), 0.144f, 0.001f);
+}
+
+/**
+ * Test positions that are both negative, opened upwards
+ */
+TEST_F(ValveControlTest, NegativePositions)
+{
+  valve.set_pos_closed(-1000);
+  valve.set_pos_open(-500);
+
+  valve.control_valve(1.0f);
+  EXPECT_EQ(stepper.target_position, -500);
+
+  valve.control_valve(0.0f);
+  EXPECT_EQ(stepper.target_position, -1000);
+}
+
+/**
  * Test get_valve_state beyond closed (clamped)
  */
 TEST_F(ValveControlTest, GetStateBeyondClosed)

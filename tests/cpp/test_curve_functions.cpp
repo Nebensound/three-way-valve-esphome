@@ -264,3 +264,44 @@ TEST_F(CurveFunctionsTest, NotANumberTakesTheEndOfTheCurve)
   EXPECT_EQ(valve.get_flow(std::nanf("")), 1.0f);
   EXPECT_EQ(valve.get_pos(std::nanf("")), 1.0f);
 }
+
+/**
+ * A curve of two points is a straight line between them
+ */
+TEST(CurveFunctions, TwoPointsGiveALine)
+{
+  TestableValve valve;
+  valve.add_curve_point(0.0f, 0.0f);
+  valve.add_curve_point(1.0f, 1.0f);
+  EXPECT_EQ(valve.get_flow(0.5f), 0.5f);
+  EXPECT_EQ(valve.get_pos(0.5f), 0.5f);
+}
+
+/**
+ * A curve of one point holds its value everywhere
+ */
+TEST(CurveFunctions, OnePointHoldsEverywhere)
+{
+  TestableValve valve;
+  valve.add_curve_point(0.5f, 0.7f);
+  EXPECT_EQ(valve.get_flow(0.0f), 0.7f);
+  EXPECT_EQ(valve.get_flow(0.5f), 0.7f);
+  EXPECT_EQ(valve.get_flow(1.0f), 0.7f);
+}
+
+/**
+ * The curve bends as far below the line at its start as above it at its end
+ */
+TEST_F(CurveFunctionsTest, CurveIsSymmetric)
+{
+  EXPECT_NEAR(0.1f - valve.get_flow(0.1f), valve.get_flow(0.9f) - 0.9f, 0.02f);
+}
+
+/**
+ * Values just inside the ends stay just inside the flow
+ */
+TEST_F(CurveFunctionsTest, ValuesCloseToTheEnds)
+{
+  EXPECT_LT(valve.get_flow(0.0001f), 0.001f);
+  EXPECT_GT(valve.get_flow(0.9999f), 0.999f);
+}
